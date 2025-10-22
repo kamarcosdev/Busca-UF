@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Api de busca por UF</title>
+
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <style>
+        body {
+            background-image: url("./img/imagem mapa BR.png");
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            font-family: Arial, sans-serif;
+            background-attachment: fixed;
+            font-family: Arial, sans-serif;
+            margin: 0;
+        }
+
+        [x-data="dados"] {
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            margin-top: 50px;
+            margin-left: 100px;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        .pesquisa {
+            display: flex;
+            justify-content: flex-start;
+            gap: 2px;
+            width: 380px;
+        }
+
+        input {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 10px;
+            font-size: 16px;
+            outline: none;
+            width: 300px;
+            text-transform: uppercase;
+            margin-right: 10px;
+        }
+
+        input:focus {
+            border-color: #007BFF;
+            box-shadow: 0 0 5px #007BFF;
+        }
+
+        button {
+            padding: 10px 10px;
+            border: none;
+            border-radius: 10px;
+            background-color: #007BFF;
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        ul {
+            margin-top: 20px;
+            padding: 0;
+            list-style: none;
+            width: 300px;
+        }
+
+        li {
+            padding: 8px 12px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            margin-bottom: 5px;
+            background-color: #f9f9f9;
+        }
+
+        li:nth-child(even) {
+            background-color: #e9e9e9;
+        }
+    </style>
+
+</head>
+
+<body>
+    <div x-data="dados">
+        <div class="pesquisa">
+            <input type="text" x-model="uf" placeholder="Digite o UF. Ex.: BA, SP, RJ, etc...">
+            <button @click="buscar">Buscar</button>
+        </div>
+        <ul>
+            <template x-for="item in municipios">
+                <li x-text="item"></li>
+            </template>
+        </ul>
+    </div>
+
+    <script>
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('dados', () => ({
+                uf: '',
+                municipios: [],
+
+                buscar() {
+                    const ufFormatado = this.uf.toLocaleUpperCase()
+
+                    const cacheKey = `municipios_${ufFormatado}`
+                    const municipios = localStorage.getItem(cacheKey)
+
+
+                    if (municipios) {
+                        this.municipios = JSON.parse(municipios)
+                        return
+                    }
+
+                    fetch(`https://servicodados.ibge.gov.br/api/v1/localidades/estados/${ufFormatado}/distritos`)
+                        .then((response) => {
+                            return response.json()
+                        }).then((dados) => {
+                            const nomeMunicipios = dados.map(function (municipio) {
+                                return municipio.nome
+                            })
+
+                            const resultado = JSON.stringify(nomeMunicipios)
+
+                            localStorage.setItem(cacheKey, resultado)
+                            this.municipios = nomeMunicipios
+                        })
+                        .catch(function () {
+                            console.log("ERROR!")
+                        })
+                }
+            }))
+        })
+    </script>
+
+</body>
+
+</html>
